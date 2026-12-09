@@ -227,7 +227,7 @@ main section{padding-block:18px}
     <label>Site<select id="fSite" required></select></label>
     <label>Group<select id="fGroup" required></select></label>
     <label>Week<select id="fWeek" required></select></label>
-    <label id="fDayL">Day<select id="fDay" required><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></label>
+    <label id="fDayL">Day<select id="fDay" required><optgroup label="Days"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></optgroup><optgroup label="Practices"><option>Practice 1</option><option>Practice 2</option><option>Practice 3</option><option>Practice 4</option></optgroup></select></label>
     <label class="full">Set <span id="fTot" style="color:var(--hi)"></span><textarea id="fText" required placeholder="4 x 50 FrK @ :55&#10;&#10;2x through&#10;4 x 100 FrK @ 1:45&#10;2 x 50 6k switch @ 1:00&#10;Emphasis on rotation and head position"></textarea></label>
     <div class="full wkprev" id="fPrev" hidden></div>
     <div class="row"><button class="addbtn" type="submit" id="fBtn">Post to tab</button><span class="msg" id="fMsg"></span></div>
@@ -284,6 +284,8 @@ const grp=id=>D.groups.find(g=>g.id===id);
 const groupsAt=site=>D.groups.filter(g=>g.sites[site]);
 const weekOf=(g,site,n)=>(g.sites[site]||[]).find(w=>w.n===n);
 const wkey=(site,gid,n)=>slug(site+' '+gid+' w'+n);
+const PRAC=['Practice 1','Practice 2','Practice 3','Practice 4'];
+const dayOpts=sel=>`<optgroup label="Days">${DAYS.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup><optgroup label="Practices">${PRAC.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup>`;
 const ekey=(site,gid,n,day)=>slug(site+' '+gid+' w'+n+' '+day);
 const postsFor=(site,gid,n)=>posts.filter(p=>p.site===site&&p.group===gid&&p.week===n);
 
@@ -434,7 +436,7 @@ function openCopy(day){
   const box=[...document.querySelectorAll('.cpbox')].find(x=>x.dataset.cpfor===day);if(!box)return;
   if(!box.hidden){box.hidden=true;return}
   let wo='';for(let n=maxWk();n>=1;n--)wo+=`<option value="${n}"${n===CUR?' selected':''}>Week ${n}${n===CUR?' (this week)':''}</option>`;
-  box.innerHTML=`Copy to <select class="cs1" aria-label="Site">${SITES.map(s=>`<option${s===st.site?' selected':''}>${esc(s)}</option>`).join('')}</select><select class="cg1" aria-label="Group"></select><select class="cw1" aria-label="Week">${wo}</select><select class="cd1" aria-label="Day">${DAYS.map(d=>`<option${d===day?' selected':''}>${d}</option>`).join('')}</select><button type="button" class="go" data-docopy="${esc(day)}">Copy</button><span class="cmsg"></span>`;
+  box.innerHTML=`Copy to <select class="cs1" aria-label="Site">${SITES.map(s=>`<option${s===st.site?' selected':''}>${esc(s)}</option>`).join('')}</select><select class="cg1" aria-label="Group"></select><select class="cw1" aria-label="Week">${wo}</select><select class="cd1" aria-label="Day">${dayOpts(day)}</select><button type="button" class="go" data-docopy="${esc(day)}">Copy</button><span class="cmsg"></span>`;
   const fillG=()=>{const site=box.querySelector('.cs1').value;box.querySelector('.cg1').innerHTML=groupsAt(site).map(g=>`<option value="${esc(g.id)}"${g.id===st.group?' selected':''}>${esc(g.name)}</option>`).join('')};
   fillG();box.querySelector('.cs1').addEventListener('change',fillG);box.hidden=false;
 }
@@ -504,7 +506,7 @@ function syncForm(full){
   const site=fs.value||st.site, keep=fg.value;
   fg.innerHTML=groupsAt(site).map(g=>`<option value="${esc(g.id)}"${(full?g.id===st.group:g.id===keep)?' selected':''}>${esc(g.name)}</option>`).join('');
 }
-function goAdd(){syncForm(true);if(st.week<=CUR)$('#fWeek').value=String(st.week);const dn=DAYS.includes(st.day)&&st.week!==CUR?st.day:DAYS[(today.getDay()+6)%7];if(DAYS.includes(dn))$('#fDay').value=dn;$('#add').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('#fText').focus(),60)}
+function goAdd(){syncForm(true);if(st.week<=CUR)$('#fWeek').value=String(st.week);const td=DAYS[(today.getDay()+6)%7];const dn=(PRAC.includes(st.day)||(DAYS.includes(st.day)&&st.week!==CUR))?st.day:td;if(DAYS.includes(dn)||PRAC.includes(dn))$('#fDay').value=dn;$('#add').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('#fText').focus(),60)}
 const FX=[['x_phase','plan','phase'],['x_stroke','plan','stroke'],['x_pfocus','plan','focus'],['x_wf','info','Weekly Focus'],['x_so','info','Skill Objectives'],['x_to','info','Training Objectives'],['x_tf','info','TEAM Foundation'],['x_kv','info','Kicking Volume'],['x_tv','info','Total Volume']];
 function openFx(){const g=grp(st.group),w=weekOf(g,st.site,st.week),ov=winfo[wkey(st.site,st.group,st.week)];
   const ef=effFocus(st.site,st.group,st.week);
@@ -558,7 +560,7 @@ function editorUI(box,id,srcText,showWD,pweek,pday,onSave){
   const raw=String(srcText).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?)\s*=\s*(\d{2,5})\s*$/);return m?{t:m[1],y:+m[2],man:true}:{t:l,y:0,man:false}});
   if(!raw.length)raw.push({t:'',y:0,man:false});
   let wo='';for(let n=maxWk();n>=1;n--)wo+=`<option value="${n}"${n===pweek?' selected':''}>Week ${n} · ${fmt(wdate(n))}</option>`;
-  box.innerHTML=`<div class="ed"><div class="edbar"><span class="st">Editing · type anywhere, it saves itself</span>${showWD?`<select class="ew" aria-label="Week">${wo}</select><select class="edd" aria-label="Day">${DAYS.map(d=>`<option${d===pday?' selected':''}>${d}</option>`).join('')}</select>`:''}<button type="button" class="done" data-done>Done</button></div><div class="rows"></div><div class="edfoot"><span class="tip">Enter = new line · tap a yardage number to change it · clear it to go back to auto</span><span class="tot"></span></div></div>`;
+  box.innerHTML=`<div class="ed"><div class="edbar"><span class="st">Editing · type anywhere, it saves itself</span>${showWD?`<select class="ew" aria-label="Week">${wo}</select><select class="edd" aria-label="Day">${dayOpts(pday)}</select>`:''}<button type="button" class="done" data-done>Done</button></div><div class="rows"></div><div class="edfoot"><span class="tip">Enter = new line · tap a yardage number to change it · clear it to go back to auto</span><span class="tot"></span></div></div>`;
   const rows=box.querySelector('.rows'), stEl=box.querySelector('.st');
   const ce=(()=>{const d=document.createElement('div');d.contentEditable='plaintext-only';return d.contentEditable==='plaintext-only'?'plaintext-only':'true'})();
   const mk=r=>{const d=document.createElement('div');d.className='ln er';d.innerHTML=`<span class="et" contenteditable="${ce}" spellcheck="false"></span><i class="ey${r.man?' man':''}" contenteditable="${ce}" inputmode="numeric"></i>`;d.querySelector('.et').textContent=r.t;d.querySelector('.ey').textContent=r.man?String(r.y):'';return d};
