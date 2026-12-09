@@ -101,8 +101,8 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 main section{padding-block:18px}
 .title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:16px}
 .title h1{font-size:clamp(28px,5vw,44px)}.title h1 span{color:var(--nitro)}.title p{margin:4px 0 0;color:var(--mute)}
-.teach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0;background:var(--panel);border:1px solid var(--line);margin-bottom:20px;overflow:hidden}
-.teach>div{background:var(--panel);padding:12px 14px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.teach{display:flex;flex-wrap:wrap;gap:0;background:var(--panel);border:1px solid var(--line);margin-bottom:20px;overflow:hidden}
+.teach>div{flex:1 1 230px;background:var(--panel);padding:12px 14px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
 .ftog{display:none}
 @media(max-width:760px){.ftog{display:none;grid-column:1/-1;background:none;border:0;border-top:1px solid var(--line);color:var(--hi);font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;padding:12px;cursor:pointer;text-align:left}}
 .teach>div.carry{background:rgba(245,130,32,.08)}.teach>div.carry p{color:var(--hi)}
