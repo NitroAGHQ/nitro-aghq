@@ -87,7 +87,6 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 .nb:disabled{opacity:.35;cursor:default}.now{font:600 12px var(--display);letter-spacing:.12em;color:var(--hi);text-transform:uppercase}
 </style>
 <div id="alpha"><b>ALPHA TEST.</b> Things will break and change. Send every bug, idea and piece of feedback straight to Max: <a href="mailto:kylepreppluscoach@nitroswim.com?subject=AGHQ%20feedback">kylepreppluscoach@nitroswim.com</a></div>
-<div id="joinBar" hidden><span id="joinTxt"></span> <button type="button" id="joinAll">See everyone</button> <button type="button" id="joinOk">Got it</button></div>
 <div id="roleBar" hidden>Coach view: this is what regular coaches see. <button type="button" id="backAdmin">Back to admin view</button></div>
 <header class="bars"><div class="wrap">
   <div class="row1"><div class="seg" id="sites" role="group" aria-label="Site"></div>
@@ -542,7 +541,6 @@ async function hcSearch(){if(!UZ)return;const q=$('#hcQ').value.trim();const hit
 let joinSeen,members=[];
 async function checkJoins(){if(!isOwnerV||!UZ||!UZ.members||joinSeen===undefined)return;try{members=await UZ.members()}catch(e){return}
   const since=joinSeen||Date.now()-7*864e5,fresh=members.filter(m=>m.id!==myId&&Date.parse(m.joined)>since);
-  if(fresh.length){$('#joinTxt').textContent=(fresh.length===1?'New on the site: ':fresh.length+' new on the site: ')+fresh.map(m=>m.name).join(', ');$('#joinBar').hidden=false}else $('#joinBar').hidden=true;
   $('#memList').innerHTML=members.length?members.map(m=>`<div class="hcr"><span>${esc(m.name)}${m.id!==myId&&Date.parse(m.joined)>since?'<b class="newtag">NEW</b>':''}<br><small style="color:var(--dim)">${esc(m.email||'')}</small></span><small style="color:var(--dim)">Joined ${new Date(m.joined).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></div>`).join(''):'<p class="none">Nobody yet.</p>'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkJoins()});
 async function saveHeads(ids){try{await db.collection('config').doc('heads').set({ids,ts:Date.now()});heads=ids;renderHC();applyRole()}catch(e){toast('Could not save the head coach list')}}
