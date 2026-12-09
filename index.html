@@ -573,10 +573,10 @@ function editorUI(box,id,srcText,showWD,pweek,pday,onSave){
       if(y.classList.contains('man')&&v){tot+=+v}else{y.classList.remove('man');if(document.activeElement!==y)y.textContent=a?String(a):'';y.dataset.auto=a;tot+=a}});
     box.querySelector('.tot').textContent=tot?tot.toLocaleString()+' yds':''};
   const serialize=()=>[...rows.children].map(er=>{const t=er.querySelector('.et').textContent.replace(/\s+$/,''),y=er.querySelector('.ey'),v=y.textContent.replace(/\D/g,'');return y.classList.contains('man')&&v&&t?`${t} = ${+v}`:t}).join('\n').replace(/\s+$/,'');
-  let tmr=null,last=serialize(),saving=false;
-  const save=async()=>{const text=serialize();if(text===last||saving)return;if(!text.trim()){stEl.textContent='Set is empty, not saved';return}
+  const sigOf=()=>serialize()+'|'+(showWD?box.querySelector('.ew').value+'|'+box.querySelector('.edd').value:'');let tmr=null,last=sigOf(),saving=false;
+  const save=async()=>{const text=serialize(),sig=sigOf();if(sig===last||saving)return;if(!text.trim()){stEl.textContent='Set is empty, not saved';return}
     saving=true;stEl.textContent='Saving…';
-    try{await onSave(text,showWD?+box.querySelector('.ew').value:pweek,showWD?box.querySelector('.edd').value:pday);last=text;stEl.textContent='Saved'}
+    try{await onSave(text,showWD?+box.querySelector('.ew').value:pweek,showWD?box.querySelector('.edd').value:pday);last=sig;stEl.textContent='Saved'}
     catch(e){stEl.textContent='Could not save, keep typing to retry'}finally{saving=false}};
   const later=()=>{stEl.textContent='Editing…';clearTimeout(tmr);tmr=setTimeout(save,900)};
   rows.addEventListener('input',e=>{const y=e.target.closest('.ey');if(y){const v=y.textContent.replace(/\D/g,'');y.classList.toggle('man',!!v&&v!==y.dataset.auto)}recalc();later()});
