@@ -25,6 +25,7 @@ button,select,input,textarea{font:16px var(--body);color:var(--fg)}
 <div id="gate" hidden><div class="gbox">
   <div class="brand" style="font-size:28px">NITRO <b>AGHQ</b></div>
   <p>Sign in with your <span id="gDomain">Nitro</span> email to see and post practice sets.</p>
+  <p><b style="color:var(--nitro)">Alpha test.</b> Report all bugs, feedback and ideas directly to Max at <a href="mailto:kylepreppluscoach@nitroswim.com?subject=AGHQ%20feedback" style="color:var(--fg)">kylepreppluscoach@nitroswim.com</a>.</p>
   <button type="button" class="addbtn" id="gGoogle" style="width:100%">Sign in with Microsoft (Outlook)</button>
   <form id="gForm"><label for="gEmail">Or get a sign-in link by email</label><div class="grow"><input id="gEmail" type="email" placeholder="you@nitroswim.com" autocomplete="email" required><button type="submit" class="nb">Send link</button></div></form>
   <p id="gateMsg" class="gmsg"></p>
@@ -47,7 +48,7 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 .addbtn{font:600 14px var(--display);letter-spacing:.1em;text-transform:uppercase;background:var(--nitro);color:#160A00;border:0;padding:10px 14px;cursor:pointer;min-height:44px;white-space:nowrap}
 </style>
 <nav class="top"><div class="wrap">
-  <div class="brand">NITRO <b>AGHQ</b></div>
+  <div class="brand">NITRO <b>AGHQ</b><span class="atag">ALPHA</span></div>
   <button class="nb" id="admTog" type="button" hidden aria-expanded="false">ADMIN ▾</button>
   <div class="adm" id="adm"><button class="nb" id="hcBtn" type="button" hidden>HEAD COACHES</button>
   <button class="nb" id="asCoach" type="button" hidden>VIEW AS COACH</button>
@@ -59,6 +60,7 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 #roleBar{background:var(--hi);color:#160A00;font:600 14px var(--body);padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap}#roleBar[hidden]{display:none}
 #roleBar button{background:#160A00;color:var(--hi);border:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;cursor:pointer;min-height:36px}
 @media(max-width:600px){#asCoach{min-height:40px;padding:0 8px;font-size:11px}}
+#alpha{background:var(--panel2);border-bottom:1px solid var(--line);color:var(--mute);font:14px var(--body);padding:7px max(16px,env(safe-area-inset-left,0px))}#alpha b{color:var(--nitro);font-family:var(--display);letter-spacing:.08em}#alpha a{color:var(--fg);word-break:break-all}.atag{font:600 10px var(--display);letter-spacing:.12em;color:#160A00;background:var(--nitro);padding:2px 5px;margin-left:8px;vertical-align:middle}@media(max-width:600px){.atag{display:none}}
 #joinBar{background:var(--nitro);color:#160A00;font:600 14px var(--body);padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap}#joinBar[hidden]{display:none}#joinBar button{background:#160A00;color:var(--nitro);border:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;cursor:pointer;min-height:36px}.newtag{background:var(--nitro);color:#160A00;font:600 11px var(--display);letter-spacing:.08em;padding:1px 6px;margin-left:6px}
 .hcr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 @media(max-width:600px){#hcBtn{min-height:40px;padding:0 8px;font-size:11px}}
@@ -84,6 +86,7 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 .nb{background:var(--panel2);border:1px solid var(--line);padding:0 12px;min-height:40px;cursor:pointer;font:600 14px var(--display);letter-spacing:.08em}
 .nb:disabled{opacity:.35;cursor:default}.now{font:600 12px var(--display);letter-spacing:.12em;color:var(--hi);text-transform:uppercase}
 </style>
+<div id="alpha"><b>ALPHA TEST.</b> Things will break and change. Send every bug, idea and piece of feedback straight to Max: <a href="mailto:kylepreppluscoach@nitroswim.com?subject=AGHQ%20feedback">kylepreppluscoach@nitroswim.com</a></div>
 <div id="joinBar" hidden><span id="joinTxt"></span> <button type="button" id="joinAll">See everyone</button> <button type="button" id="joinOk">Got it</button></div>
 <div id="roleBar" hidden>Coach view: this is what regular coaches see. <button type="button" id="backAdmin">Back to admin view</button></div>
 <header class="bars"><div class="wrap">
@@ -268,8 +271,8 @@ main section{padding-block:18px}
 <p class="wrap" style="color:var(--dim);font-size:12px;margin:-14px auto 24px">Signed in as <span id="signedAs"></span> · <a href="#" onclick="AGHQ.signOut();return false">Sign out</a></p>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="aghq-backend.js"></script>
+<script src="config.js?v=20261209"></script>
+<script src="aghq-backend.js?v=20261209"></script>
 <script>
 {
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
