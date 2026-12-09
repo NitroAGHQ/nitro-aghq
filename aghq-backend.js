@@ -99,6 +99,10 @@
         (data || []).forEach(p => out[p.id] = { id: p.id, name: p.name || '', isMe: p.id === u.id });
         return out;
       },
+      async members() {
+        const { data } = await sb.from('profiles').select('id,name,email,created_at').order('created_at', { ascending: false });
+        return (data || []).map(p => ({ id: p.id, name: p.name || p.email, email: p.email, joined: p.created_at }));
+      },
       async search(q) {
         q = (q || '').trim();
         let req = sb.from('profiles').select('id,name,email').order('name').limit(8);

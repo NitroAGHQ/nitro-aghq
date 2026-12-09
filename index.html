@@ -59,6 +59,7 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 #roleBar{background:var(--hi);color:#160A00;font:600 14px var(--body);padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap}#roleBar[hidden]{display:none}
 #roleBar button{background:#160A00;color:var(--hi);border:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;cursor:pointer;min-height:36px}
 @media(max-width:600px){#asCoach{min-height:40px;padding:0 8px;font-size:11px}}
+#joinBar{background:var(--nitro);color:#160A00;font:600 14px var(--body);padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap}#joinBar[hidden]{display:none}#joinBar button{background:#160A00;color:var(--nitro);border:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;cursor:pointer;min-height:36px}.newtag{background:var(--nitro);color:#160A00;font:600 11px var(--display);letter-spacing:.08em;padding:1px 6px;margin-left:6px}
 .hcr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 @media(max-width:600px){#hcBtn{min-height:40px;padding:0 8px;font-size:11px}}
 .adm{display:flex;gap:8px;flex-wrap:wrap}#admTog{display:none}
@@ -83,6 +84,7 @@ nav.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-w
 .nb{background:var(--panel2);border:1px solid var(--line);padding:0 12px;min-height:40px;cursor:pointer;font:600 14px var(--display);letter-spacing:.08em}
 .nb:disabled{opacity:.35;cursor:default}.now{font:600 12px var(--display);letter-spacing:.12em;color:var(--hi);text-transform:uppercase}
 </style>
+<div id="joinBar" hidden><span id="joinTxt"></span> <button type="button" id="joinAll">See everyone</button> <button type="button" id="joinOk">Got it</button></div>
 <div id="roleBar" hidden>Coach view: this is what regular coaches see. <button type="button" id="backAdmin">Back to admin view</button></div>
 <header class="bars"><div class="wrap">
   <div class="row1"><div class="seg" id="sites" role="group" aria-label="Site"></div>
@@ -255,6 +257,8 @@ main section{padding-block:18px}
   <div class="ph"><h2>Head coaches</h2><button type="button" class="x" data-closehc aria-label="Close">✕</button></div>
   <p class="hint">Head coaches get Coverage, Edit week focus and future weeks. Everyone else who signs in gets the coach view. Only you can change this list.</p>
   <div id="hcList"></div>
+  <h3 style="font-size:18px;margin:18px 0 8px">Everyone who has signed in</h3>
+  <div id="memList"><p class="none">Loading…</p></div>
   <h3 style="font-size:18px;margin:18px 0 8px">Add a head coach</h3>
   <input id="hcQ" type="search" placeholder="Type a name…" aria-label="Find a coach" style="width:100%;background:var(--panel2);border:1px solid var(--line);padding:10px;font:16px var(--body);color:var(--fg)">
   <div id="hcHits" style="margin-top:8px"></div>
@@ -532,6 +536,12 @@ async function renderHC(){if(!UZ)return;const ps=await UZ.profiles(heads);
 async function hcSearch(){if(!UZ)return;const q=$('#hcQ').value.trim();const hits=await UZ.search(q);const box=$('#hcHits');box.innerHTML='';
   hits.filter(h=>!heads.includes(h.id)&&!h.isMe).forEach(h=>{const d=document.createElement('div');d.className='hcr';const sp=document.createElement('span');sp.textContent=h.name;const b=document.createElement('button');b.type='button';b.className='nb';b.textContent='Make head coach';b.dataset.hcadd=h.id;d.append(sp,b);box.append(d)});
   if(!box.children.length&&q)box.innerHTML='<p class="none">No one found. They need to have signed in to the site once.</p>'}
+let joinSeen,members=[];
+async function checkJoins(){if(!isOwnerV||!UZ||!UZ.members||joinSeen===undefined)return;try{members=await UZ.members()}catch(e){return}
+  const since=joinSeen||Date.now()-7*864e5,fresh=members.filter(m=>m.id!==myId&&Date.parse(m.joined)>since);
+  if(fresh.length){$('#joinTxt').textContent=(fresh.length===1?'New on the site: ':fresh.length+' new on the site: ')+fresh.map(m=>m.name).join(', ');$('#joinBar').hidden=false}else $('#joinBar').hidden=true;
+  $('#memList').innerHTML=members.length?members.map(m=>`<div class="hcr"><span>${esc(m.name)}${m.id!==myId&&Date.parse(m.joined)>since?'<b class="newtag">NEW</b>':''}<br><small style="color:var(--dim)">${esc(m.email||'')}</small></span><small style="color:var(--dim)">Joined ${new Date(m.joined).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></div>`).join(''):'<p class="none">Nobody yet.</p>'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkJoins()});
 async function saveHeads(ids){try{await db.collection('config').doc('heads').set({ids,ts:Date.now()});heads=ids;renderHC();applyRole()}catch(e){toast('Could not save the head coach list')}}
 function syncRole(){$('#roleBar').hidden=!(realHead&&asCoach);$('#asCoach').hidden=!realHead||asCoach;$('#goCov').hidden=!isHead;$('#hcBtn').hidden=!isOwnerV||asCoach;$('#admTog').hidden=!(realHead&&!asCoach)}
 function setCoach(on){asCoach=on;store.set('aghq.asCoach',on?'1':'0');isHead=realHead&&!asCoach;if(!isHead&&!$('#cov').hidden)showCov(false);syncRole();$('#fWeek').innerHTML='';render();setHash()}
@@ -607,6 +617,8 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-closeadd'))closeAdd();
   else if(b.id==='admTog'){const a=$('#adm');a.classList.toggle('open');b.setAttribute('aria-expanded',a.classList.contains('open'))}
   else if(b.id==='asCoach'){$('#adm').classList.remove('open');setCoach(true)}
+  else if(b.id==='joinOk'){$('#joinBar').hidden=true;db.collection('config').doc('joinSeen').set({ts:Date.now()}).catch(()=>{})}
+  else if(b.id==='joinAll'){$('#hcBtn').click()}
   else if(b.id==='hcBtn'){$('#adm').classList.remove('open');$('#hc').hidden=false;document.body.style.overflow='hidden';renderHC();$('#hcQ').value='';hcSearch()}
   else if(b.hasAttribute('data-closehc')){$('#hc').hidden=true;document.body.style.overflow=''}
   else if(b.dataset.hcadd){saveHeads([...new Set(heads.concat(b.dataset.hcadd))]).then(()=>{toast('Head coach added');hcSearch()})}
@@ -700,9 +712,9 @@ $('#f').addEventListener('submit',async e=>{
   readHash(); render(); setHash();
   $('#foot').textContent=`Sets from ${D.source}. Coach-posted sets load live.`;
   try{ if(window.claude&&claude.use){
-    claude.use('user').then(async u=>{if(!u)return;UZ=u;try{isOwnerV=await u.isOwner();myId=await u.id()}catch(e){}try{asCoach=store.get('aghq.asCoach')==='1'}catch(e){}$('#hcBtn').hidden=!isOwnerV;applyRole();fillNames()}).catch(()=>{});
+    claude.use('user').then(async u=>{if(!u)return;UZ=u;try{isOwnerV=await u.isOwner();myId=await u.id()}catch(e){}try{asCoach=store.get('aghq.asCoach')==='1'}catch(e){}$('#hcBtn').hidden=!isOwnerV;applyRole();fillNames();checkJoins()}).catch(()=>{});
     db=await claude.use('db');
-    if(db){db.collection('config').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='heads');heads=d?(d.data().ids||[]).slice():[];applyRole();if(!$('#hc').hidden)renderHC()},()=>{});
+    if(db){db.collection('config').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='heads');heads=d?(d.data().ids||[]).slice():[];const js=snap.docs.find(x=>x.id==='joinSeen');joinSeen=js?js.data().ts:null;checkJoins();applyRole();if(!$('#hc').hidden)renderHC()},()=>{});
     db.collection('weekInfo').onSnapshot(snap=>{winfo={};snap.docs.forEach(d=>{winfo[d.id]=d.data()});if(editing)pending=true;else render()},()=>{});
     db.collection('sheetEdits').onSnapshot(snap=>{edits={};snap.docs.forEach(d=>{edits[d.id]=d.data()});if(editing)pending=true;else render()},()=>{});
     db.collection('sets').onSnapshot(snap=>{posts=snap.docs.map(d=>({...d.data(),id:d.id}));if(editing)pending=true;else render()},err=>{$('#foot').textContent+=' Posted sets could not load.'})}
