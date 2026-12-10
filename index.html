@@ -291,7 +291,7 @@ const groupsAt=site=>D.groups.filter(g=>g.sites[site]);
 const weekOf=(g,site,n)=>(g.sites[site]||[]).find(w=>w.n===n);
 const wkey=(site,gid,n)=>slug(site+' '+gid+' w'+n);
 const PRAC=['Practice 1','Practice 2','Practice 3','Practice 4'];
-const dayOpts=sel=>`<optgroup label="Days">${DAYS.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup><optgroup label="Practices">${PRAC.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup>`;
+const dayOpts=sel=>(sel&&!DAYS.includes(sel)&&!PRAC.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+`<optgroup label="Days">${DAYS.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup><optgroup label="Practices">${PRAC.map(d=>`<option${d===sel?' selected':''}>${d}</option>`).join('')}</optgroup>`;
 const ekey=(site,gid,n,day)=>slug(site+' '+gid+' w'+n+' '+day);
 const postsFor=(site,gid,n)=>posts.filter(p=>p.site===site&&p.group===gid&&p.week===n);
 
@@ -364,12 +364,18 @@ function renderBars(){
 }
 const KICK=/(\bk\b|kick|\bfrk\b|\bfk\b|\bkwb\b|\bkob\b|\bk\s*w\/|\bbk\s*k\b|\buwk\b|\bvk\b|\bk[,/)]|\d\s*k\b)/i;
 function dayList(site,gid,n){
-  const g=grp(gid), w=weekOf(g,site,n), mine=postsFor(site,gid,n);
-  const days=(w?w.days:[]).map(d=>{const ed=edits[ekey(site,gid,n,d.day)];const L=ed?parseRaw(ed.text):sheetLines(d);const sum=L.reduce((a,l)=>a+(+l[1]||0),0);return {day:d.day,editBy:ed&&ed.by,total:ed?sum:(d.total||sum),lines:L,srcY:!ed&&d.lines.some(l=>l[1]),edited:!!ed,src:d,posts:mine.filter(p=>p.day===d.day)}});
-  mine.forEach(p=>{if(!days.find(d=>d.day===p.day))days.push({day:p.day,total:0,lines:[],posts:mine.filter(x=>x.day===p.day)})});
+  const g=grp(gid), mine=postsFor(site,gid,n), by={};
+  const add=day=>by[day]||(by[day]={day,sheets:[],posts:[]});
+  const block=(wk,d)=>{const key=ekey(site,gid,wk,d.day),ed=edits[key],tw=ed&&ed.toWeek?+ed.toWeek:wk;if(tw!==n)return;
+    const L=ed?parseRaw(ed.text):sheetLines(d),sum=L.reduce((a,l)=>a+(+l[1]||0),0);
+    add(ed&&ed.toDay||d.day).sheets.push({key,ow:wk,od:d.day,lines:L,total:ed?sum:(d.total||sum),srcY:!ed&&d.lines.some(l=>l[1]),edited:!!ed,editBy:ed&&ed.by,moved:!!ed&&(tw!==wk||(ed.toDay&&ed.toDay!==d.day))})};
+  const w=weekOf(g,site,n);(w?w.days:[]).forEach(d=>block(n,d));
+  Object.values(edits).forEach(ed=>{if(ed&&ed.site===site&&ed.group===gid&&ed.toWeek&&+ed.toWeek===n&&+ed.week!==n){const ow=weekOf(g,site,+ed.week),d=ow&&ow.days.find(x=>x.day===ed.day);if(d)block(+ed.week,d)}});
+  mine.forEach(p=>add(p.day).posts.push(p));
+  const days=Object.values(by);
   const ord=d=>{const i=DAYS.indexOf(d.day);return i<0?(parseInt(d.day.replace(/\D/g,''))||0)-10:i};
   days.sort((a,b)=>ord(a)-ord(b));
-  days.forEach(d=>{const pl=d.posts.flatMap(p=>parsePost(p.text));d.all=d.lines.concat(pl);d.tot=(d.total||0)+pl.reduce((a,l)=>a+(+l[1]||0),0);d.kick=d.all.reduce((a,l)=>a+(l[1]&&KICK.test(l[0])?+l[1]:0),0)});
+  days.forEach(d=>{d.lines=d.sheets.flatMap(x=>x.lines);d.total=d.sheets.reduce((a,x)=>a+(x.total||0),0);d.edited=d.sheets.some(x=>x.edited);const pl=d.posts.flatMap(p=>parsePost(p.text));d.all=d.lines.concat(pl);d.tot=(d.total||0)+pl.reduce((a,l)=>a+(+l[1]||0),0);d.kick=d.all.reduce((a,l)=>a+(l[1]&&KICK.test(l[0])?+l[1]:0),0)});
   return days;
 }
 const dayText=d=>d.all.map(l=>l[0]).join('\n');
@@ -420,8 +426,8 @@ function renderLog(){
   const chips=`<div class="dchips">${days.map(d=>`<button type="button" data-dsel="${esc(d.day)}" aria-pressed="${d.day===st.day}">${esc(d.day.startsWith('Practice')?'P'+d.day.replace(/\D/g,''):d.day.slice(0,3))}${d.day===tdn?'<i></i>':''}</button>`).join('')}</div>`;
   $('#days').innerHTML=chips+days.map(d=>{
     return `<article class="day${d.day===st.day?' dsel':''}${d.day===tdn?' today':''}" data-dayc="${esc(d.day)}"><div class="dh"><h3>${esc(d.day)}${d.day===tdn?' <em>Today</em>':''}</h3><span>${d.tot?esc(d.tot.toLocaleString())+' yds':''}<button type="button" class="dots" data-menu="${esc(d.day)}" aria-label="${esc(d.day)} options">⋯</button></span>
-    <div class="menu" data-menufor="${esc(d.day)}" hidden>${d.lines.length?`<button type="button" data-sedit="${esc(d.day)}">Edit sets</button>`:''}<button type="button" data-copytxt="${esc(d.day)}">Copy text</button><button type="button" data-copy="${esc(d.day)}">Copy to another tab…</button>${d.edited?`<button type="button" data-sreset="${esc(d.day)}">Undo edits (back to sheet)</button>`:''}</div></div><div class="cpbox" data-cpfor="${esc(d.day)}" hidden></div>
-    ${d.lines.length?`<div class="sh" data-day="${esc(d.day)}">${d.edited?`<div class="who shw"><span><b>EDITED</b>${d.editBy?`by <span class="who-nm" data-uid="${esc(d.editBy)}">…</span> · `:''}changed from the sheet</span></div>`:''}${linesHTML(d.lines,d.srcY)}<div class="pad"></div></div>`:''}
+    <div class="menu" data-menufor="${esc(d.day)}" hidden>${d.sheets.filter(x=>x.lines.length).map(x=>`<button type="button" data-sedit="${esc(x.key)}">Edit sets${d.sheets.length>1?' ('+esc(x.od)+(x.ow!==st.week?', wk '+x.ow:'')+')':''}</button>`).join('')}<button type="button" data-copytxt="${esc(d.day)}">Copy text</button><button type="button" data-copy="${esc(d.day)}">Copy to another tab…</button>${d.sheets.filter(x=>x.edited).map(x=>`<button type="button" data-sreset="${esc(x.key)}">Undo edits${d.sheets.filter(y=>y.edited).length>1?' ('+esc(x.od)+')':''} (back to sheet)</button>`).join('')}</div></div><div class="cpbox" data-cpfor="${esc(d.day)}" hidden></div>
+    ${d.sheets.filter(x=>x.lines.length).map(x=>`<div class="sh" data-key="${esc(x.key)}">${x.edited?`<div class="who shw"><span><b>EDITED</b>${x.editBy?`by <span class="who-nm" data-uid="${esc(x.editBy)}">…</span> · `:''}${x.moved?'moved from '+esc(x.od)+(x.ow!==st.week?', week '+x.ow:''):'changed from the sheet'}</span></div>`:''}${linesHTML(x.lines,x.srcY)}<div class="pad"></div></div>`).join('')}
     ${d.posts.map(p=>`<div class="cs" data-pid="${esc(p.id)}"><div class="who"><span><b>POSTED</b>${p.by?`<span class="who-nm" data-uid="${esc(p.by)}">…</span> · `:''}${esc(new Date(p.ts).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}${p.edited?' · edited'+(p.editedBy&&p.editedBy!==p.by?` by <span class="who-nm" data-uid="${esc(p.editedBy)}">…</span>`:''):''}${p.copiedFrom?' · copied from '+esc(p.copiedFrom):''}</span><span><button type="button" data-edit="${esc(p.id)}">Edit</button> <button type="button" data-del="${esc(p.id)}">Remove</button></span></div>${linesHTML(parseRaw(p.text),false)}</div>`).join('')}
     </article>`}).join('');
 }
@@ -557,14 +563,14 @@ function openEditor(id){
   editorUI(box,id,p.text,true,p.week,p.day,async(text,week,day)=>{const np={...p,text,week,day,edited:Date.now(),editedBy:myId};delete np.id;
     await db.collection('sets').doc(id).set(np);posts=posts.map(x=>x.id===id?{...np,id}:x);st.week=week});
 }
-function openSheetEditor(day){
-  const box=[...document.querySelectorAll('.sh')].find(x=>x.dataset.day===day); if(!box)return;
-  const k=ekey(st.site,st.group,st.week,day), ed=edits[k];
+function openSheetEditor(key){
+  const box=[...document.querySelectorAll('.sh')].find(x=>x.dataset.key===key); if(!box)return;
+  const days=dayList(st.site,st.group,st.week),blk=days.flatMap(d=>d.sheets).find(x=>x.key===key); if(!blk)return;
+  const ed=edits[key],ow=blk.ow,od=blk.od,site=st.site,group=st.group;
   let text=ed?ed.text:'';
-  if(!ed){const w=weekOf(grp(st.group),st.site,st.week),d=w&&w.days.find(x=>x.day===day);
+  if(!ed){const w=weekOf(grp(group),site,ow),d=w&&w.days.find(x=>x.day===od);
     text=d?(d.lines.some(l=>l[1])?d.lines.map(l=>l[1]?`${l[0]} = ${l[1]}`:l[0]):d.lines.map(l=>l[0])).join('\n'):''}
-  const site=st.site,group=st.group,week=st.week;
-  editorUI(box,k,text,false,week,day,async(t)=>{const doc={site,group,week,day,text:t,ts:Date.now(),by:myId};await db.collection('sheetEdits').doc(k).set(doc);edits[k]=doc});
+  editorUI(box,key,text,true,ed&&ed.toWeek?+ed.toWeek:ow,ed&&ed.toDay||od,async(t,week,day)=>{const doc={site,group,week:ow,day:od,text:t,toWeek:week,toDay:day,ts:Date.now(),by:myId};await db.collection('sheetEdits').doc(key).set(doc);edits[key]=doc;st.week=week;st.day=day});
 }
 function editorUI(box,id,srcText,showWD,pweek,pday,onSave){
   editing=id;
@@ -648,7 +654,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.jump){const [si,gi,n]=b.dataset.jump.split('|');st.site=si;st.group=gi;st.week=+n;showCov(false);render();setHash()}
   else if(b.dataset.sedit){const mn=b.closest('.menu');if(mn)mn.hidden=true;if(!db){b.textContent='Reload and try again';return}if(editing)render();openSheetEditor(b.dataset.sedit)}
   else if(b.dataset.sreset&&b.closest('.menu')&&!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to undo edits'}
-  else if(b.dataset.sreset){const k=ekey(st.site,st.group,st.week,b.dataset.sreset);if(!db)return;
+  else if(b.dataset.sreset){const k=b.dataset.sreset;if(!db)return;
     if(b.dataset.armed){db.collection('sheetEdits').doc(k).delete().then(()=>{delete edits[k];render()}).catch(()=>{b.textContent='Could not undo'})}else{b.dataset.armed=1;b.textContent='Tap again to undo';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Undo edits'}},4000)}}
   else if(b.dataset.edit){if(!db){b.textContent='Reload and try again';return}if(editing)render();openEditor(b.dataset.edit)}
   else if(b.dataset.del){const p=posts.find(x=>x.id===b.dataset.del);if(!p||!db)return;
