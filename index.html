@@ -282,6 +282,9 @@ let isHead=false,realHead=false,asCoach=false,UZ=null,myId=null,isOwnerV=false,h
 const wdate=n=>{const d=new Date(S0);d.setDate(d.getDate()+7*(n-1));return d};
 const fmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const BUILD='20261210a';
+async function freshCheck(){try{if(editing)return;const h=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('aghq.rl')!==m[1]){sessionStorage.setItem('aghq.rl',m[1]);location.reload()}}catch(e){}}
+setTimeout(freshCheck,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshCheck()});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let winfo={};
 let D=null, posts=[], edits={}, db=null, st={site:'Kyle',group:'PREP',week:CUR,scope:'all',view:'sets',day:null,sg:''};
@@ -312,7 +315,7 @@ function lineYds(t){
   return y;
 }
 function multOf(t){const s=t.replace(/[×]/g,'x').trim();
-  const m=s.match(/(?:^|·\s*|set\s*[:·-]?\s*)(\d+)\s*x\s*(?::|\[|through|thru|rounds?)?\s*:?\s*$/i)||s.match(/^(\d+)\s*(?:rds?|rnds?|rounds?|times)\b[^\d]*$/i)||s.match(/^(\d+)\s*x\s*(?:through|thru)\b/i);
+  const m=s.match(/(?:^|·\s*|set\s*[:·-]?\s*)(\d+)\s*x\s*(?::|\[|through|thru|rounds?)?\s*:?\s*$/i)||s.match(/^(\d+)\s*(?:rds?|rnds?|rounds?|times)\b[^\d]*$/i)||s.match(/^(\d+)\s*x\s*(?:through|thru)\b/i)||s.match(/^(\d+)\s*x\s*\((?![^)]*\d+\s*x\s*\d)[^)]*\)\s*:?\s*$/i)||s.match(/^(\d+)\s*x\s*[-–·]\s*[^\d]*:\s*$/i);
   return m?+m[1]:0}
 function tally(lines,keep){
   let mult=1,detail=false;const out=[];
@@ -320,7 +323,7 @@ function tally(lines,keep){
     const t=String(raw).trim();
     if(!t){mult=1;detail=false;out.push(null);continue}
     const isRep=/\d+\s*[x×]/i.test(t);
-    const ov=t.match(/^(.*?)(?:\s+=\s*(\d{1,6})|\s*=\s*(\d{2,6}))\s*$/); if(ov){out.push([ov[1],+(ov[2]||ov[3])]);continue}
+    const ov=t.match(/^(.*?)(?:\s+=\s*(\d{1,6})|\s*=\s*(\d{2,6}))\s*$/); if(ov){out.push([ov[1],+(ov[2]||ov[3]),true]);continue}
     if(detail&&!isRep&&!multOf(t)&&!/:\s*$/.test(t)){out.push([t,0]);continue}
     detail=false;
     const mm=multOf(t); if(mm){mult=mm;out.push([t,0]);continue}
@@ -347,7 +350,7 @@ function blocks(lines,srcYds){
     }}
   return out.filter(b=>b.L.length);
 }
-function linesHTML(lines,srcYds){return blocks(lines,srcYds).map(b=>`<div class="blk">${b.L.map(l=>lineHTML(l[0],l[1])).join('')}</div>`).join('')}
+function linesHTML(lines,srcYds){return blocks(lines,srcYds).map(b=>`<div class="blk">${b.L.map(l=>lineHTML(l[0],l[2]&&!l[1]?'0':l[1])).join('')}</div>`).join('')}
 function sheetLines(d){if(d.lines.some(l=>l[1]))return d.lines;const t=tally(d.lines.map(l=>l[0]));return t}
 
 function renderBars(){
