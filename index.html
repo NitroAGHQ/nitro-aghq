@@ -320,9 +320,9 @@ function tally(lines,keep){
     const t=String(raw).trim();
     if(!t){mult=1;detail=false;out.push(null);continue}
     const isRep=/\d+\s*[x×]/i.test(t);
+    const ov=t.match(/^(.*?)(?:\s+=\s*(\d{1,6})|\s*=\s*(\d{2,6}))\s*$/); if(ov){out.push([ov[1],+(ov[2]||ov[3])]);continue}
     if(detail&&!isRep&&!multOf(t)&&!/:\s*$/.test(t)){out.push([t,0]);continue}
     detail=false;
-    const ov=t.match(/^(.*?)\s*=\s*(\d{2,5})\s*$/); if(ov){out.push([ov[1],+ov[2]]);continue}
     const mm=multOf(t); if(mm){mult=mm;out.push([t,0]);continue}
     if(!lineYds(t)&&(/:\s*$/.test(t)||/\bset\b|^(warm ?up|warm ?down|cool ?down|swim down|main|kick|drill|pull|speed|skills?|turns?|starts?|relays?)\b/i.test(t))){mult=1}
     const y=lineYds(t); if(y&&/broken/i.test(t))detail=true; out.push([t,y?y*mult:0]);
@@ -574,7 +574,7 @@ function openSheetEditor(key){
 }
 function editorUI(box,id,srcText,showWD,pweek,pday,onSave){
   editing=id;
-  const raw=String(srcText).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?)\s*=\s*(\d{2,5})\s*$/);return m?{t:m[1],y:+m[2],man:true}:{t:l,y:0,man:false}});
+  const raw=String(srcText).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?)(?:\s+=\s*(\d{1,6})|\s*=\s*(\d{2,6}))\s*$/);return m?{t:m[1],y:+(m[2]||m[3]),man:true}:{t:l,y:0,man:false}});
   if(!raw.length)raw.push({t:'',y:0,man:false});
   let wo='';for(let n=maxWk();n>=1;n--)wo+=`<option value="${n}"${n===pweek?' selected':''}>Week ${n} · ${fmt(wdate(n))}</option>`;
   box.innerHTML=`<div class="ed"><div class="edbar"><span class="st">Editing · type anywhere, it saves itself</span>${showWD?`<select class="ew" aria-label="Week">${wo}</select><select class="edd" aria-label="Day">${dayOpts(pday)}</select>`:''}<button type="button" class="done" data-done>Done</button></div><div class="rows"></div><div class="edfoot"><span class="tip">Enter = new line · tap a yardage number to change it · clear it to go back to auto</span><span class="tot"></span></div></div>`;
@@ -596,7 +596,7 @@ function editorUI(box,id,srcText,showWD,pweek,pday,onSave){
     try{await onSave(text,showWD?+box.querySelector('.ew').value:pweek,showWD?box.querySelector('.edd').value:pday);last=sig;stEl.textContent='Saved'}
     catch(e){stEl.textContent='Could not save, keep typing to retry'}finally{saving=false}};
   const later=()=>{stEl.textContent='Editing…';clearTimeout(tmr);tmr=setTimeout(save,900)};
-  rows.addEventListener('input',e=>{const y=e.target.closest('.ey');if(y){const v=y.textContent.replace(/\D/g,'');y.classList.toggle('man',!!v&&v!==y.dataset.auto)}recalc();later()});
+  rows.addEventListener('input',e=>{const y=e.target.closest('.ey');if(y){const v=y.textContent.replace(/\D/g,'');y.classList.toggle('man',!!v)}recalc();later()});
   rows.addEventListener('paste',e=>{const et=e.target.closest('.et,.ey');if(!et)return;e.preventDefault();const txt=(e.clipboardData||window.clipboardData).getData('text');
     if(et.classList.contains('ey')){document.execCommand('insertText',false,txt.replace(/\D/g,''));return}
     const parts=txt.replace(/\r/g,'').split('\n');const pos=caret(et),cur=et.textContent,before=cur.slice(0,pos),after=cur.slice(pos);
